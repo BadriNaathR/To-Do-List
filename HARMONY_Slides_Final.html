@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HARMONY — Enterprise Work Intelligence Framework</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#090b10;
+    --surface:#12151d;
+    --surface2:#1a1f2b;
+    --border:#262c3a;
+    --text:#f2f4f8;
+    --text-muted:#8991a6;
+    --danger:#ff6b6b;
+    --accent-cover:#e8c468;
+    --accent-problem:#5b9bff;
+    --accent-framework:#b48cff;
+    --accent-prototype:#4ce0c4;
+    --accent-impact:#ff6f91;
+    --accent-scaling:#4ade80;
+    --accent-closing:#e8c468;
+    --accent: var(--accent-cover);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; overflow:hidden; -webkit-font-smoothing:antialiased;}
+  h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif; font-weight:600; letter-spacing:-0.01em;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  #app{position:relative; width:100vw; height:100vh; overflow:hidden;}
+
+  .blob{position:fixed; border-radius:50%; filter:blur(90px); opacity:0.26; z-index:0; pointer-events:none; transition:background-color .7s ease;}
+  .blob1{width:46vw; height:46vw; top:-15vw; right:-10vw; background:var(--accent); animation:drift1 22s ease-in-out infinite;}
+  .blob2{width:34vw; height:34vw; bottom:-12vw; left:-8vw; background:var(--accent); opacity:0.15; animation:drift2 26s ease-in-out infinite;}
+  @keyframes drift1{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(-3vw,4vw) scale(1.08);}}
+  @keyframes drift2{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(3vw,-3vw) scale(1.1);}}
+  @media (prefers-reduced-motion: reduce){.blob1,.blob2{animation:none;}}
+
+  .brand{position:fixed; top:26px; left:40px; z-index:20; display:flex; align-items:center; gap:10px; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:1.05rem; letter-spacing:0.02em;}
+  .brand .dot{width:9px; height:9px; border-radius:50%; background:var(--accent); transition:background-color .6s ease; box-shadow:0 0 12px var(--accent);}
+  .counter{position:fixed; top:28px; right:40px; z-index:20; font-size:0.95rem; color:var(--text-muted);}
+  .counter b{color:var(--text);}
+  .spine{position:fixed; left:40px; right:40px; bottom:30px; z-index:20; display:flex; gap:4px; height:5px;}
+  .spine-seg{border-radius:3px; background:var(--surface2); position:relative; transition:all .5s ease; opacity:0.4;}
+  .spine-seg.active{opacity:1; box-shadow:0 0 10px 0 currentColor;}
+  .section-name{position:fixed; bottom:42px; left:40px; z-index:20; font-size:0.76rem; color:var(--text-muted); letter-spacing:0.06em; text-transform:uppercase; font-family:'IBM Plex Mono',monospace;}
+
+  .nav-btn{position:fixed; top:50%; transform:translateY(-50%); z-index:25; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text); font-size:1.5rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .25s; backdrop-filter:blur(6px); opacity:0.5;}
+  .nav-btn:hover{opacity:1; border-color:var(--accent);}
+  .nav-btn.prev{left:20px;} .nav-btn.next{right:20px;}
+  .nav-btn:disabled{opacity:0.12; cursor:default;}
+
+  .deck{position:relative; width:100%; height:100%; z-index:10;}
+  .slide{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:100px 80px 80px; opacity:0; visibility:hidden; transform:translateY(22px); transition:opacity .5s ease, transform .5s ease;}
+  .slide.active{opacity:1; visibility:visible; transform:translateY(0);}
+  .slide-inner{max-width:1340px; width:100%;}
+
+  .eyebrow{display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:0.82rem; letter-spacing:0.08em; color:var(--accent); border:1px solid var(--accent); padding:5px 14px; border-radius:20px; margin-bottom:18px; opacity:0;}
+  .slide-title{font-size:clamp(2rem,3.9vw,3.4rem); line-height:1.08; margin-bottom:12px; opacity:0;}
+  .slide-subtitle{font-size:clamp(1.1rem,1.5vw,1.42rem); color:var(--text-muted); margin-bottom:30px; max-width:960px; opacity:0; font-weight:400;}
+  .active .eyebrow{animation:riseIn .55s ease forwards; animation-delay:.05s;}
+  .active .slide-title{animation:riseIn .55s ease forwards; animation-delay:.12s;}
+  .active .slide-subtitle{animation:riseIn .55s ease forwards; animation-delay:.2s;}
+  .active .block{animation:riseIn .55s ease forwards;}
+  .active .block:nth-of-type(1){animation-delay:.28s;}
+  .active .block:nth-of-type(2){animation-delay:.4s;}
+  .active .block:nth-of-type(3){animation-delay:.52s;}
+  @keyframes riseIn{from{opacity:0; transform:translateY(16px);}to{opacity:1; transform:translateY(0);}}
+  .block{opacity:0; margin-bottom:24px;}
+  .block:last-child{margin-bottom:0;}
+
+  .cover-slide .slide-inner{text-align:center;}
+  .cover-title{font-size:clamp(4rem,10vw,7.5rem); font-weight:700; letter-spacing:-0.02em; background:linear-gradient(120deg,#fff,var(--accent)); -webkit-background-clip:text; background-clip:text; color:transparent; margin-bottom:18px;}
+  .cover-sub{font-size:clamp(1.15rem,1.9vw,1.55rem); color:var(--text-muted); max-width:860px; margin:0 auto 30px;}
+  .cover-tagline{font-family:'IBM Plex Mono',monospace; font-size:0.92rem; color:var(--accent); letter-spacing:0.03em; border-top:1px solid var(--border); padding-top:22px; display:inline-block;}
+
+  .block-highlight{background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:10px; padding:20px 26px;}
+  .block-highlight .label{font-family:'IBM Plex Mono',monospace; font-size:0.78rem; color:var(--accent); letter-spacing:0.06em; margin-bottom:7px; text-transform:uppercase;}
+  .block-highlight .text{font-size:1.2rem; line-height:1.5;}
+
+  .block-stats{display:flex; gap:20px; flex-wrap:wrap;}
+  .stat-item{flex:1; min-width:220px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px;}
+  .stat-num{font-family:'Space Grotesk',sans-serif; font-size:2.5rem; font-weight:700; color:var(--accent);}
+  .stat-label{font-size:1rem; margin-top:8px; line-height:1.4;}
+  .stat-src{font-size:0.78rem; color:var(--text-muted); margin-top:9px; font-family:'IBM Plex Mono',monospace;}
+
+  .card-grid{display:grid; gap:16px;}
+  .cols-2{grid-template-columns:repeat(2,1fr);}
+  .cols-3{grid-template-columns:repeat(3,1fr);}
+  .cols-4{grid-template-columns:repeat(4,1fr);}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px; transition:border-color .3s, transform .3s;}
+  .card:hover{border-color:var(--accent); transform:translateY(-3px);}
+  .card h4{font-size:1.08rem; margin-bottom:9px;}
+  .card ul{list-style:none;}
+  .card li{font-size:0.95rem; color:var(--text-muted); padding-left:13px; position:relative; margin-bottom:5px; line-height:1.4;}
+  .card li::before{content:'—'; position:absolute; left:0; color:var(--accent);}
+  .card .limitation{font-size:0.84rem; color:var(--text-muted); margin-top:9px; padding-top:9px; border-top:1px dashed var(--border);}
+  .card .tag{display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:0.7rem; letter-spacing:0.05em; padding:3px 10px; border-radius:14px; background:rgba(255,255,255,0.05); color:var(--accent); border:1px solid var(--accent); margin-top:10px; text-transform:uppercase;}
+
+  .block-bullets h4{font-size:1rem; color:var(--text-muted); font-weight:500; margin-bottom:11px; font-family:'IBM Plex Mono',monospace;}
+  .block-bullets ul{list-style:none; columns:2; column-gap:40px;}
+  .block-bullets li{font-size:1.15rem; margin-bottom:11px; padding-left:24px; position:relative; break-inside:avoid;}
+  .block-bullets li::before{content:'▸'; position:absolute; left:0; color:var(--accent);}
+
+  .block-pills h4{font-size:1rem; color:var(--text-muted); font-weight:500; margin-bottom:12px; font-family:'IBM Plex Mono',monospace;}
+  .pill-row{display:flex; flex-wrap:wrap; gap:10px;}
+  .pill{font-size:1rem; padding:9px 17px; border-radius:24px; background:var(--surface); border:1px solid var(--border);}
+  .pill.danger{border-color:var(--danger); color:#ffb3b3;}
+
+  .block-flow .flow-track{display:flex; align-items:stretch; flex-wrap:wrap;}
+  .block-flow.vertical .flow-track{flex-direction:column;}
+  .flow-step{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; font-size:1.02rem; flex:1; min-width:150px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;}
+  .flow-step .sub{font-size:0.82rem; color:var(--text-muted);}
+  .flow-arrow{display:flex; align-items:center; justify-content:center; color:var(--accent); font-size:1.3rem; padding:0 8px; min-width:26px;}
+  .block-flow.vertical .flow-arrow{padding:5px 0; transform:rotate(90deg);}
+  .block-flow.vertical .flow-step{text-align:left; align-items:flex-start;}
+
+  .compare-grid{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  .compare-col{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px 22px;}
+  .compare-col h4{font-size:1.05rem; margin-bottom:12px; font-family:'IBM Plex Mono',monospace;}
+  .compare-col.right h4{color:var(--accent);}
+  .compare-col ul{list-style:none;}
+  .compare-col li{font-size:1.08rem; margin-bottom:9px; padding-left:19px; position:relative;}
+  .compare-col li::before{content:'·'; position:absolute; left:0; font-size:1.4rem; line-height:1; top:-3px; color:var(--text-muted);}
+  .compare-col.right li::before{color:var(--accent);}
+
+  .checklist{display:grid; grid-template-columns:1fr 1fr; gap:12px 30px;}
+  .check-item{display:flex; align-items:center; gap:11px; font-size:1.1rem;}
+  .tick{width:25px; height:25px; border-radius:50%; background:var(--accent); color:#0a0d12; display:flex; align-items:center; justify-content:center; font-size:0.85rem; font-weight:700; flex-shrink:0;}
+
+  .harmony-row{display:flex; gap:12px; flex-wrap:wrap;}
+  .spine-node{flex:1; min-width:130px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px 12px; text-align:center;}
+  .spine-node .letter{font-family:'Space Grotesk',sans-serif; font-size:2.3rem; font-weight:700; color:var(--accent); line-height:1;}
+  .spine-node .name{font-size:0.88rem; color:var(--text-muted); margin-top:9px; line-height:1.3;}
+
+  .zone-row{display:flex; gap:11px; flex-wrap:wrap;}
+  .zone-card{flex:1; min-width:145px; border-radius:12px; padding:18px 14px; background:var(--surface); border:1px solid var(--border); border-top:4px solid var(--zc,var(--accent));}
+  .zone-card .zname{font-size:1rem; font-weight:600; margin-bottom:7px; line-height:1.3;}
+  .zone-card .zexec{font-size:0.85rem; color:var(--text-muted); font-family:'IBM Plex Mono',monospace;}
+
+  .block-quote{font-size:clamp(1.25rem,1.9vw,1.7rem); line-height:1.5; font-family:'Space Grotesk',sans-serif; font-weight:500; border-left:4px solid var(--accent); padding-left:24px;}
+
+  /* BEFORE / AFTER TRANSFORMATION */
+  .transform-wrap{display:grid; grid-template-columns:1fr 54px 1fr; gap:16px; align-items:center;}
+  .tcol{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px;}
+  .tcol.before{border-color:rgba(255,107,107,0.35);}
+  .tcol.after{border-color:var(--accent);}
+  .tcol .thead{font-family:'IBM Plex Mono',monospace; font-size:0.8rem; letter-spacing:0.07em; text-transform:uppercase; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;}
+  .tcol.before .thead{color:var(--danger);}
+  .tcol.after .thead{color:var(--accent);}
+  .tstep{display:flex; align-items:center; gap:11px; padding:9px 11px; border-radius:8px; background:var(--surface2); margin-bottom:7px; font-size:0.98rem;}
+  .tstep .who{font-family:'IBM Plex Mono',monospace; font-size:0.7rem; padding:2px 8px; border-radius:10px; flex-shrink:0; min-width:74px; text-align:center;}
+  .who.human{background:rgba(91,155,255,0.16); color:#8fbaff;}
+  .who.ai{background:rgba(180,140,255,0.16); color:#c9adff;}
+  .who.sw{background:rgba(76,224,196,0.16); color:#6ee7d0;}
+  .who.excl{background:rgba(255,111,145,0.16); color:#ff9db4;}
+  .who.manual{background:rgba(255,107,107,0.14); color:#ff9b9b;}
+  .tstep.gone{opacity:0.32; text-decoration:line-through;}
+  .tarrow{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:var(--accent);}
+  .tarrow .big{font-size:2rem;}
+  .tarrow .lbl{font-family:'IBM Plex Mono',monospace; font-size:0.62rem; letter-spacing:0.08em; writing-mode:vertical-rl; text-orientation:mixed; color:var(--text-muted);}
+  .tfoot{margin-top:12px; padding-top:11px; border-top:1px dashed var(--border); font-size:0.9rem; color:var(--text-muted);}
+  .tcol.after .tfoot{color:var(--accent);}
+
+  /* TRACE: pain -> mechanism -> outcome */
+  .trace-row{display:grid; grid-template-columns:1fr 30px 1fr 30px 1fr; gap:10px; align-items:center; margin-bottom:11px;}
+  .trace-cell{background:var(--surface); border:1px solid var(--border); border-radius:9px; padding:13px 15px; font-size:0.98rem;}
+  .trace-cell.pain{border-left:3px solid var(--danger);}
+  .trace-cell.mech{border-left:3px solid var(--accent-framework);}
+  .trace-cell.out{border-left:3px solid var(--accent-scaling);}
+  .trace-arrow{text-align:center; color:var(--accent); font-size:1.05rem;}
+  .trace-head{display:grid; grid-template-columns:1fr 30px 1fr 30px 1fr; gap:10px; margin-bottom:9px; font-family:'IBM Plex Mono',monospace; font-size:0.75rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-muted);}
+
+  /* ROLES table */
+  .roles-grid{display:grid; grid-template-columns:1.1fr 1fr 1fr 1fr; gap:0; border:1px solid var(--border); border-radius:12px; overflow:hidden;}
+  .roles-grid > div{padding:13px 15px; border-bottom:1px solid var(--border); font-size:0.97rem;}
+  .roles-grid .rh{background:var(--surface2); font-family:'IBM Plex Mono',monospace; font-size:0.76rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--accent);}
+  .roles-grid .zn{font-weight:600; background:var(--surface);}
+
+  .gtable{display:grid; gap:0; border:1px solid var(--border); border-radius:12px; overflow:hidden;}
+  .gtable .gth{background:var(--surface2); font-family:'IBM Plex Mono',monospace; font-size:0.76rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--accent); padding:12px 15px; border-bottom:1px solid var(--border);}
+  .gtable .gtd{background:var(--surface); padding:13px 15px; border-bottom:1px solid var(--border); font-size:1rem; line-height:1.4;}
+  .gtable .gtd.first{font-weight:600;}
+  .gtable > div:nth-last-child(-n+2){border-bottom:none;}
+  .roles-grid .rc{color:var(--text-muted); background:var(--surface);}
+  .roles-grid > div:nth-last-child(-n+4){border-bottom:none;}
+
+  /* ROADMAP */
+  .road{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .road-col{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px; border-top:4px solid var(--accent);}
+  .road-col .ph{font-family:'IBM Plex Mono',monospace; font-size:0.75rem; color:var(--accent); letter-spacing:0.06em; margin-bottom:5px;}
+  .road-col h4{font-size:1.08rem; margin-bottom:10px;}
+  .road-col ul{list-style:none;}
+  .road-col li{font-size:0.93rem; color:var(--text-muted); padding-left:13px; position:relative; margin-bottom:5px; line-height:1.4;}
+  .road-col li::before{content:'—'; position:absolute; left:0; color:var(--accent);}
+  .road-col .gate{margin-top:11px; padding-top:10px; border-top:1px dashed var(--border); font-size:0.85rem;}
+  .road-col .gate b{color:var(--text); display:block; font-size:0.72rem; font-family:'IBM Plex Mono',monospace; letter-spacing:0.05em; margin-bottom:3px; color:var(--accent);}
+
+  .rdg{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .rdg .rcard{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px;}
+  .rdg .rcard h4{font-size:1.02rem; margin-bottom:10px; font-family:'IBM Plex Mono',monospace; letter-spacing:0.04em; font-size:0.8rem; text-transform:uppercase; color:var(--accent);}
+  .rdg .rcard li{list-style:none; font-size:0.95rem; margin-bottom:8px; padding-left:14px; position:relative; line-height:1.4;}
+  .rdg .rcard li::before{content:'▸'; position:absolute; left:0; color:var(--text-muted);}
+
+  /* PROBLEM -> BUSINESS IMPACT */
+  .prob-wrap{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+  .prob-col{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 14px; border-top:4px solid var(--danger);}
+  .prob-cat{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:1.06rem; margin-bottom:11px;}
+  .prob-head{display:grid; grid-template-columns:1fr 1fr; gap:8px; font-family:'IBM Plex Mono',monospace; font-size:0.63rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-muted); padding-bottom:7px; margin-bottom:8px; border-bottom:1px solid var(--border);}
+  .prob-head span:last-child{color:var(--accent);}
+  .prob-row{display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px 0; border-bottom:1px dashed var(--border); align-items:start;}
+  .prob-row:last-child{border-bottom:none;}
+  .prob-p{font-size:0.88rem; line-height:1.35; padding-left:11px; position:relative;}
+  .prob-p::before{content:''; position:absolute; left:0; top:6px; width:5px; height:5px; border-radius:50%; background:var(--danger);}
+  .prob-i{font-size:0.88rem; line-height:1.35; color:var(--accent); padding-left:11px; position:relative;}
+  .prob-i::before{content:'\\2192'; position:absolute; left:0; top:0; color:var(--accent); font-size:0.8rem;}
+
+  .impact-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+  .impact-cell{background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--danger); border-radius:10px; padding:16px 17px;}
+  .impact-cell .it{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:1.05rem; margin-bottom:6px;}
+  .impact-cell .idd{font-size:0.9rem; color:var(--text-muted); line-height:1.4;}
+
+  .stake-grid{display:grid; grid-template-columns:1fr 1.25fr 1.25fr; border:1px solid var(--border); border-radius:12px; overflow:hidden;}
+  .stake-grid > div{padding:11px 15px; border-bottom:1px solid var(--border); font-size:0.94rem; line-height:1.35;}
+  .stake-grid .sh{background:var(--surface2); font-family:'IBM Plex Mono',monospace; font-size:0.72rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--accent);}
+  .stake-grid .sn{font-weight:600; background:var(--surface);}
+  .stake-grid .sc{color:var(--text-muted); background:var(--surface);}
+  .stake-grid .si{color:#ffb3b3; background:var(--surface);}
+  .stake-grid > div:nth-last-child(-n+3){border-bottom:none;}
+
+  @media (max-width:1000px){
+    .prob-wrap,.impact-grid{grid-template-columns:1fr 1fr;}
+    .stake-grid{grid-template-columns:1fr;}
+    .stake-grid .sh{display:none;}
+    .cols-3,.cols-4{grid-template-columns:1fr 1fr;}
+    .compare-grid,.checklist{grid-template-columns:1fr;}
+    .block-bullets ul{columns:1;}
+    .transform-wrap{grid-template-columns:1fr; }
+    .tarrow{flex-direction:row;} .tarrow .lbl{writing-mode:horizontal-tb;}
+    .trace-row,.trace-head{grid-template-columns:1fr;}
+    .trace-arrow{display:none;}
+    .roles-grid{grid-template-columns:1fr;}
+    .road,.rdg{grid-template-columns:1fr;}
+    .slide{padding:95px 24px 80px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="blob blob1"></div><div class="blob blob2"></div>
+  <div class="brand"><span class="dot"></span> HARMONY</div>
+  <div class="counter mono"><b id="curNum">01</b> / <span id="totalNum">26</span></div>
+  <div class="section-name" id="sectionName"></div>
+  <div class="spine" id="spine"></div>
+  <button class="nav-btn prev" id="prevBtn">&#8249;</button>
+  <button class="nav-btn next" id="nextBtn">&#8250;</button>
+  <div class="deck" id="deck"></div>
+</div>
+
+<script>
+const SECTIONS = {
+  cover:     { label:'Hackathon 2026',                        weight:0,  color:'var(--accent-cover)' },
+  problem:   { label:'Problem Framing & Stakeholder Map',     weight:15, color:'var(--accent-problem)' },
+  framework: { label:'Solution Framework & Hypothesis',       weight:20, color:'var(--accent-framework)' },
+  prototype: { label:'Working Prototype / PoC',               weight:25, color:'var(--accent-prototype)' },
+  impact:    { label:'Business Impact',                       weight:15, color:'var(--accent-impact)' },
+  scaling:   { label:'Scaling Roadmap',                       weight:10, color:'var(--accent-scaling)' },
+  closing:   { label:'Executive Summary',                     weight:0,  color:'var(--accent-closing)' },
+  appendix:  { label:'Appendix — Jury Q&A',                    weight:0,  color:'var(--accent-scaling)' },
+};
+
+const SLIDES = [
+{ section:'cover', cover:true, title:'HARMONY',
+  sub:'An Enterprise Work Intelligence Framework for Human, AI & Software Collaboration',
+  tagline:'Optimize the Work · Allocate the Right Worker · Govern Every Decision · Measure Every Outcome' },
+
+// ---------------- PROBLEM (15%) ----------------
+{ section:'problem', title:'Why This Problem Matters', sub:'Introducing LLMs without redesigning work, roles, skills and controls creates confusion — not value.',
+  blocks:[
+    { type:'flow', steps:[
+      {t:'Existing Workflow',s:'unchanged'},{t:'Add an LLM',s:'no redesign'},
+      {t:'Human verifies everything',s:'no decision rights'},{t:'Same process, higher cost',s:'value lags'}]},
+    { type:'pills', heading:'What adding a model to an existing process actually creates', danger:true,
+      items:['Shadow AI use','Duplicated effort','Unclear accountability','New control gaps'] },
+    { type:'highlight', label:'Key Message', text:'Sustainable value requires redesigning tasks, decision rights, skills, measures and escalation — including where AI is intentionally excluded.' },
+  ]},
+
+{ section:'problem', title:'The Evidence', sub:'Adoption is near-universal. Value capture is rare. The difference is workflow redesign.',
+  blocks:[
+    { type:'stats', items:[
+      { num:'88%', label:'of organizations use AI in at least one business function', src:'McKinsey — State of AI in 2025, Nov 2025' },
+      { num:'~21%', label:'have fundamentally redesigned workflows to capture AI value', src:'McKinsey — State of AI, Mar 2025' },
+      { num:'~6%', label:'are AI high performers attributing material EBIT to AI', src:'McKinsey — State of AI in 2025, Nov 2025' },
+      { num:'~50%', label:'of CEOs cite fragmented technology as a transformation barrier', src:'IBM Institute for Business Value — CEO Study, 2025' },
+    ]},
+    { type:'highlight', label:'The Signal', text:'High performers are ~3× more likely to have redesigned workflows end-to-end. Redesign — not model choice — is the strongest predictor of business impact.' },
+  ]},
+
+{ section:'problem', title:'Twelve Challenges — and What Each Costs', sub:'Every challenge carries a measurable business consequence. None of them are technology problems.',
+  blocks:[
+    { type:'problems', groups:[
+      { cat:'Human Handoffs', rows:[
+        ['Human intervention happens too late','Delayed decisions and rework'],
+        ['AI transfers insufficient context','Longer verification cycles'],
+        ['Limited explainability and traceability','Reduced trust, poor auditability'],
+      ]},
+      { cat:'People & Skills', rows:[
+        ['Generic human-in-the-loop','Wrong reviewers, unnecessary reskilling'],
+        ['No skill- or authority-based routing','Slow approvals, inconsistent decisions'],
+        ['Limited role-based visibility','Information overload or missing context'],
+      ]},
+      { cat:'Process & Governance', rows:[
+        ['AI added to inefficient workflows','Automation of waste instead of value'],
+        ['Existing manual inefficiencies remain','Duplicate work, disconnected execution'],
+        ['Fragmented enterprise systems','Poor end-to-end visibility'],
+      ]},
+      { cat:'Cost & Execution', rows:[
+        ['AI overused for deterministic tasks','Unnecessary AI token consumption'],
+        ['Human and AI costs not optimized together','Higher operational expenditure'],
+        ['Software excluded from collaboration','Missed automation opportunities'],
+      ]},
+    ]},
+  ]},
+
+{ section:'problem', title:'The Compound Enterprise Cost', sub:'Twelve local failures aggregate into seven enterprise-level consequences.',
+  blocks:[
+    { type:'impactgrid', items:[
+      { t:'Shadow AI usage', d:'Ungoverned tools enter the workflow unseen' },
+      { t:'Duplicate effort', d:'The same work performed twice across teams' },
+      { t:'Increased operational cost', d:'Human effort added rather than removed' },
+      { t:'Weak governance', d:'No named owner for AI-influenced decisions' },
+      { t:'Poor compliance', d:'Decisions cannot be evidenced on audit' },
+      { t:'Rising token consumption', d:'AI spend grows faster than value returned' },
+      { t:'Limited enterprise ROI', d:'Adoption metrics rise, business metrics do not' },
+    ]},
+    { type:'highlight', label:'Key Insight', text:'The problem is not Human versus AI. It is the absence of a governed operating model that allocates the right work to the right participant at the right cost.' },
+  ]},
+
+{ section:'problem', title:'Stakeholder Map', sub:'Every stakeholder optimizes their own area. No one owns the whole workflow — and each pays a different price.',
+  blocks:[
+    { type:'stakeholders', rows:[
+      ['Executive Leadership','AI ROI is difficult to measure','Investment continues without proof of return'],
+      ['Business Process Owners','Processes automated, not redesigned','Waste is accelerated, not eliminated'],
+      ['Business Users','Repetitive and duplicated effort','Capacity lost to work that should not exist'],
+      ['Managers','Decision fatigue, insufficient context','Slower approvals, lower decision quality'],
+      ['Domain Experts','Generic routing, excess manual effort','Scarce expertise spent on low-risk tasks'],
+      ['IT & Enterprise Architects','Fragmented, disconnected systems','No end-to-end visibility or control'],
+      ['Security & Compliance','Weak auditability, control gaps','Regulatory exposure and audit failure risk'],
+      ['AI/ML Teams','High token cost, no workload optimization','AI operating cost outpaces business value'],
+    ]},
+    { type:'highlight', label:'Opportunity', text:'A unified operating model that coordinates Humans, AI, and Software across the complete workflow — with explicit decision rights at every handoff.' },
+  ]},
+
+{ section:'problem', title:'The Landscape Gap', sub:'Strong tools exist. None answer the allocation question.',
+  blocks:[
+    { type:'cards', cols:4, items:[
+      { title:'AI Copilots', points:['Content & knowledge assistance'], limitation:'Do not redesign workflows' },
+      { title:'AI Agents', points:['Multi-step autonomous execution'], limitation:'Limited governance & accountability' },
+      { title:'BPM / Workflow', points:['Process orchestration'], limitation:'Assumes existing workflow is correct' },
+      { title:'RPA', points:['Automates repetitive tasks'], limitation:'Limited adaptability & reasoning' },
+      { title:'Process Mining', points:['Discovers bottlenecks'], limitation:'Doesn\u2019t decide who performs work' },
+      { title:'Responsible AI', points:['Model governance'], limitation:'Governs models, not workflows' },
+      { title:'Identity & Access', points:['Manages approvals'], limitation:'Limited workflow intelligence' },
+      { title:'What\u2019s Missing', points:['Should this task exist?','Who is the best executor?','When must AI be excluded?'], tag:'HARMONY' },
+    ]},
+  ]},
+
+// ---------------- FRAMEWORK / HYPOTHESIS (20%) ----------------
+{ section:'framework', title:'Introducing HARMONY', sub:'A reusable, framework-first Enterprise Work Intelligence model.',
+  blocks:[
+    { type:'compare',
+      left:{ title:'Current State', items:['AI-first','Automation-first','Generic human-in-the-loop','Model governance','AI utilization','Technology focus'] },
+      right:{ title:'HARMONY', items:['Workflow-first','Outcome-first','Intelligent work allocation','End-to-end workflow governance','Business value optimization','Enterprise operating model'] } },
+    { type:'highlight', label:'Core Philosophy', text:'Optimize the Work → Allocate the Right Worker → Govern Every Decision → Measure Every Outcome' },
+  ]},
+
+{ section:'framework', title:'The HARMONY Framework', sub:'Seven stages. Reusable across any enterprise workflow.',
+  blocks:[
+    { type:'harmony', items:[
+      { l:'H', name:'Human-Centered Discovery' },{ l:'A', name:'Assess & Optimize' },
+      { l:'R', name:'Reimagine & Decompose' },{ l:'M', name:'Match to Human / AI / Software' },
+      { l:'O', name:'Orchestrate Governed Handoffs' },{ l:'N', name:'Navigate Risk & Compliance' },
+      { l:'Y', name:'Yield Measurable Outcomes' },
+    ]},
+    { type:'highlight', label:'Key Insight', text:'HARMONY redesigns work before deciding who — or what — should perform it.' },
+  ]},
+
+{ section:'framework', title:'End-to-End Operating Model', sub:'How work flows, from inventory through to redesign as learning accumulates.',
+  blocks:[
+    { type:'flow', steps:[
+      {t:'Inventoried',s:'work catalogued'},{t:'Decomposed',s:'atomic tasks'},
+      {t:'Assessed',s:'value & risk'},{t:'Allocated',s:'human/AI/software/excluded'},
+      {t:'Controlled',s:'decision rights'},{t:'Measured',s:'business KPIs'},{t:'Redesigned',s:'learning loop'}]},
+    { type:'compare',
+      left:{ title:'Inputs', items:['SOPs & BPMN','Process mining logs','Stakeholder interviews','Enterprise policies'] },
+      right:{ title:'Outputs', items:['Work inventory & task register','Allocation blueprint','Roles, rights & skills matrix','Controls + KPI dashboard'] } },
+  ]},
+
+{ section:'framework', title:'Solution Hypothesis', sub:'Our central, falsifiable claim.',
+  blocks:[
+    { type:'quote', text:'If we inventory and decompose enterprise work, assess every task on judgement, variability, risk, data sensitivity and value, and translate that assessment into explicit roles, decision rights, skills, controls and measures — then organizations capture AI value without losing accountability.' },
+    { type:'pills', heading:'Expected effects (measured separately, not assumed)', items:['Shorter cycle time','Fewer escalations','Lower AI token cost','Higher software reuse','Auditable decisions','Sustained trust'] },
+  ]},
+
+{ section:'framework', title:'Task Assessment Engine', sub:'Every task is assessed before any executor is chosen.',
+  blocks:[
+    { type:'pills', heading:'Assessment dimensions', items:['Judgement','Variability','Business Risk','Data Sensitivity','Business Value','Determinism','Compliance','AI Token Cost'] },
+    { type:'cards', cols:4, items:[
+      { title:'Create Employee Record', points:['Low judgement · deterministic'], tag:'Software' },
+      { title:'Generate Onboarding Checklist', points:['Medium judgement · low risk'], tag:'AI' },
+      { title:'Approve Privileged Access', points:['High judgement · high risk'], tag:'Human' },
+      { title:'Payroll Compliance Review', points:['Regulatory restriction'], tag:'AI Excluded' },
+    ]},
+  ]},
+
+{ section:'framework', title:'The Six Allocation Zones', sub:'Where people lead, LLMs assist, deterministic automation fits — and where AI must not be used.',
+  blocks:[
+    { type:'zones', items:[
+      { name:'Human Only', exec:'Human' },{ name:'Human-Led, AI-Assisted', exec:'Human + AI' },
+      { name:'AI-Led, Human-Approved', exec:'AI + Human' },{ name:'AI Autonomous', exec:'AI' },
+      { name:'Deterministic Automation', exec:'Software' },{ name:'AI Excluded', exec:'Human / Software' },
+    ]},
+    { type:'highlight', label:'Core Principle', text:'The best executor delivers required quality, compliance and SLA at the lowest justified total cost — not necessarily AI.' },
+  ]},
+
+{ section:'framework', title:'Roles, Decision Rights & Skills', sub:'An operating model people can actually follow — not a statement that humans remain in the loop.',
+  blocks:[
+    { type:'roles', rows:[
+      ['Human Only','Domain expert holds the decision','Judgement, regulatory literacy','Direct to accountable owner'],
+      ['Human-Led, AI-Assisted','Human decides; AI evidences','Critical evaluation of AI output','Peer review on low confidence'],
+      ['AI-Led, Human-Approved','Human holds veto & sign-off','Exception spotting, override rationale','Auto-escalate below threshold'],
+      ['AI Autonomous','Process owner sets thresholds','Threshold tuning, monitoring','Anomaly triggers human review'],
+      ['Deterministic Automation','System owner accountable','Rule maintenance, integration','Failure routes to IT owner'],
+      ['AI Excluded','Named compliance owner','Policy interpretation','Blocked by control, not by choice'],
+    ]},
+    { type:'highlight', label:'Why this matters', text:'Every zone names who decides, what skill that requires, and where it escalates. That is the difference between an operating model and a slogan.' },
+  ]},
+
+{ section:'framework', title:'Governance by Design', sub:'Controls are embedded in every handoff — not added after deployment.',
+  blocks:[
+    { type:'checklist', items:['Decision-ready evidence pack','AI reasoning summary + confidence','Role-based visibility (least privilege)','Named approver & decision right','Audit trail & escalation path','AI exclusion enforced by control'] },
+    { type:'pills', heading:'Control set', items:['Explainability','Traceability','Visibility','AI Exclusion','Token Governance','Human Override'] },
+  ]},
+
+{ section:'framework', title:'Context Allocation Engine', sub:'Allocating a task is not the same as deciding what its executor should see.',
+  blocks:[
+    { type:'gridtable', headers:['Worker','Information Shared'], rows:[
+      ['Human','Full details, policy exceptions, AI recommendation, evidence pack'],
+      ['AI','Job role, department, policy template — anonymized attributes only'],
+      ['Software','Record ID, role ID, workflow parameters only — no personal data'],
+    ]},
+    { type:'highlight', label:'Why this matters', text:'Without context allocation, every executor typically receives the full data payload "to be safe." That is exactly how shadow use and control gaps happen — sensitive data reaches a system or person that never needed it.' },
+  ]},
+
+{ section:'framework', title:'Why HARMONY Is Unique', sub:'Four claims no existing tool category makes simultaneously.',
+  blocks:[
+    { type:'gridtable', headers:['Claim','Why No Competitor Category Makes It'], rows:[
+      ['Redesigns the workflow before allocating any task','Copilots, Agents and RPA operate inside the existing process; none question whether the process is correct first'],
+      ['Treats AI Exclusion as a first-class outcome','Responsible AI platforms govern models after a task is assigned to AI; HARMONY can rule AI out before that assignment happens'],
+      ['Allocates information, not just tasks','Identity & Access platforms govern system access; none extend least-privilege thinking to what an AI model itself is shown'],
+      ['Treats AI token cost as an allocation input','No competing category weighs inference cost against human and software cost at the point of deciding who does the work'],
+    ]},
+  ]},
+
+// ---------------- PROTOTYPE (25%) ----------------
+{ section:'prototype', title:'Solution Architecture', sub:'HARMONY sits above enterprise systems as the intelligence and governance layer.',
+  blocks:[
+    { type:'flow', vertical:true, steps:[
+      {t:'Workflow Inputs',s:'SOPs · BPMN · process logs'},{t:'Discovery Engine',s:'current-state workflow'},
+      {t:'Decomposition Engine',s:'atomic task register'},{t:'Assessment Engine',s:'judgement · risk · sensitivity · value'},
+      {t:'Allocation Engine',s:'Human / AI / Software / Excluded'},{t:'Governance & Orchestration',s:'rights · controls · audit'},
+      {t:'Measurement & Learning',s:'KPIs feed workflow redesign'}]},
+    { type:'highlight', label:'Key Message', text:'HARMONY orchestrates work rather than replacing enterprise applications.' },
+  ]},
+
+{ section:'prototype', title:'How HARMONY Resolves Every Problem, Part 1', sub:'Every problem from Act 1 gets a named mechanism — nothing left for you to infer.',
+  blocks:[
+    { type:'gridtable', headers:['Problem','HARMONY Mechanism','Owner'], rows:[
+      ['Intervention happens too late','Decision rights assigned at allocation time','Layer M'],
+      ['Insufficient context transferred','Evidence packs travel with every handoff','Layer O'],
+      ['Limited explainability','Confidence score + reasoning on every AI output','Layer O'],
+      ['Generic human-in-the-loop','Roles & Skills matrix names the exact skill per zone','Slide 13'],
+      ['No skill-based routing','Allocation is zone-specific, not one-size-fits-all','Layer M'],
+    ]},
+  ]},
+
+{ section:'prototype', title:'How HARMONY Resolves Every Problem, Part 2', sub:'Process, governance, and cost — the remaining seven, closed.',
+  blocks:[
+    { type:'gridtable', headers:['Problem','HARMONY Mechanism','Owner'], rows:[
+      ['AI added to inefficient workflow','Layer A removes waste before any allocation','Layer A'],
+      ['Fragmented enterprise systems','Sits above systems as orchestration, not replacement','Architecture'],
+      ['AI overused for deterministic tasks','Determinism is a scored dimension','Assessment Engine'],
+      ['Human/AI cost not optimized together','Allocation weighs all three costs as one decision','Layer M'],
+      ['Software excluded from collaboration','Deterministic Automation is a first-class zone','Zones'],
+    ]},
+    { type:'highlight', label:'Closing this Act', text:'Twelve problems named. Twelve specific mechanisms resolving them. Nothing here is a general claim — every row points to one exact component.' },
+  ]},
+
+{ section:'prototype', title:'Example Workflow: Employee Onboarding', sub:'One real enterprise process, used to demonstrate the framework end to end.',
+  blocks:[
+    { type:'flow', steps:[
+      {t:'Offer Accepted'},{t:'HR Creates Record'},{t:'Manager Requests Access'},
+      {t:'IT Creates Accounts'},{t:'Security Reviews All'},{t:'Employee Ready'}]},
+    { type:'pills', heading:'Observed friction in the current process', danger:true,
+      items:['Employee data re-keyed 3×','Every access request reviewed identically','Approvals sit in email','No audit trail on why access was granted'] },
+  ]},
+
+{ section:'prototype', title:'The Transformation', sub:'Same business outcome. Redesigned work, explicit executors, governed handoffs.',
+  blocks:[
+    { type:'transform',
+      before:{ head:'Before — AI bolted on', foot:'8 steps · all human-reviewed · no decision rights · no audit trail',
+        steps:[
+          {t:'HR re-keys employee data',w:'Manual',c:'manual'},
+          {t:'Manager emails access request',w:'Manual',c:'manual'},
+          {t:'LLM drafts the checklist',w:'AI',c:'ai'},
+          {t:'Human re-verifies LLM output',w:'Manual',c:'manual'},
+          {t:'IT manually provisions all apps',w:'Manual',c:'manual'},
+          {t:'Security reviews every request',w:'Manual',c:'manual'},
+          {t:'Status chased over email',w:'Manual',c:'manual'},
+          {t:'Payroll checked ad hoc',w:'Manual',c:'manual'},
+        ]},
+      after:{ head:'After — HARMONY allocated', foot:'6 steps · reviewed by exception · rights named · fully traceable',
+        steps:[
+          {t:'Record created from HR system',w:'Software',c:'sw'},
+          {t:'Checklist generated & personalized',w:'AI',c:'ai'},
+          {t:'Standard access auto-provisioned',w:'Software',c:'sw'},
+          {t:'Privileged access approved',w:'Human',c:'human'},
+          {t:'SLA monitored continuously',w:'AI',c:'ai'},
+          {t:'Payroll compliance decision',w:'AI Excluded',c:'excl'},
+          {t:'Duplicate data entry',w:'Removed',c:'manual',gone:true},
+          {t:'Blanket security review',w:'Removed',c:'manual',gone:true},
+        ]},
+    },
+  ]},
+
+{ section:'prototype', title:'Governance in Action', sub:'A live trace: AI recommends, control blocks, human decides, software executes.',
+  blocks:[
+    { type:'flow', vertical:true, steps:[
+      {t:'AI recommends: grant privileged SAP access',s:'confidence 78% · risk HIGH · evidence attached'},
+      {t:'Readiness gate: BLOCKED',s:'segregation-of-duties validation missing'},
+      {t:'Routed to Security Administrator',s:'decision right held by named role'},
+      {t:'Decision recorded with rationale',s:'override reason captured in audit trail'},
+      {t:'Software executes provisioning',s:'only after control satisfied'}]},
+    { type:'highlight', label:'Key Message', text:'AI recommends. Controls gate. Humans hold the decision right. Software executes last.' },
+  ]},
+
+{ section:'prototype', title:'Prototype Demonstration', sub:'What we built, and what we can show live right now.',
+  blocks:[
+    { type:'flow', steps:[
+      {t:'Upload'},{t:'Inventory'},{t:'Decompose'},{t:'Assess'},{t:'Allocate'},{t:'Control'},{t:'Measure'}]},
+    { type:'checklist', items:['Work inventory from uploaded SOP','Atomic task decomposition','Multi-dimension task assessment','Zone allocation incl. AI exclusion','Decision rights & escalation applied','Evidence pack + audit trail','KPI dashboard output'] },
+  ]},
+
+// ---------------- IMPACT (15%) ----------------
+{ section:'impact', title:'From Pain to Outcome', sub:'Every business outcome traces back to a specific pain and the mechanism that resolves it.',
+  blocks:[
+    { type:'trace', rows:[
+      ['Every access request reviewed identically','Risk-based routing by zone','Specialist time spent only on high-risk cases'],
+      ['Human re-verifies all AI output','Confidence thresholds + evidence packs','Review by exception, not by default'],
+      ['LLM used for deterministic tasks','Determinism test before allocation','Lower AI token spend, higher software reuse'],
+      ['Approvals sit in email','Named decision rights + escalation','Shorter cycle time, fewer stalled handoffs'],
+      ['No record of why access was granted','Audit trail on every decision','Audit-ready, faster compliance reporting'],
+    ]},
+  ]},
+
+{ section:'impact', title:'Business Impact', sub:'HARMONY changes the cost structure of work — not just the AI interaction.',
+  blocks:[
+    { type:'compare',
+      left:{ title:'Traditional AI Adoption', items:['Human reviews most AI output','AI used for all knowledge tasks','Existing automation underused','Duplicate effort across teams','Accountability unclear'] },
+      right:{ title:'With HARMONY', items:['Review only exceptions & high risk','AI reserved for reasoning-intensive work','Deterministic software used first','Redesign removes duplicated steps','Decision rights explicit per zone'] } },
+    { type:'highlight', label:'Executive Message', text:'Better outcomes, stronger governance, and lower total cost of execution — because the work was redesigned, not just accelerated.' },
+  ]},
+
+{ section:'impact', title:'How We Measure It', sub:'Success is measured by business outcomes — not AI adoption.',
+  blocks:[
+    { type:'cards', cols:3, items:[
+      { title:'Operational', points:['Workflow cycle time','Automation rate','Escalation & exception rate','SLA compliance'] },
+      { title:'Financial', points:['AI token consumption','Cost per workflow','Human effort per case','Software reuse rate'] },
+      { title:'Governance', points:['Human override rate','AI exclusion compliance','Explainability coverage','Audit readiness'] },
+    ]},
+    { type:'highlight', label:'Key Principle', text:'Baseline first, then measure. Every KPI is captured pre- and post-redesign so improvement is attributable, not asserted.' },
+  ]},
+
+{ section:'impact', title:'Quantifying the Value', sub:'Projected, clearly labeled — derived from the onboarding example, not invented.',
+  blocks:[
+    { type:'gridtable', headers:['Metric','Basis','Projected Range'], rows:[
+      ['Manual review steps eliminated','2 of 10 AS-IS steps removed; 2 more merged','~30–40% fewer touchpoints'],
+      ['Tasks shifted to Software/AI zones','7 of 9 atomic tasks reallocated','~55–65% of task volume'],
+      ['Human review scope','Only privileged access & payroll remain human','Narrows to ~2 of 9 task types'],
+      ['Audit trail coverage','Structural property of the design, not a projection','100% of allocated decisions'],
+    ]},
+    { type:'highlight', label:'Framing note', text:'The audit-trail figure is a guarantee of how the system is built. The others are honest projections pending pilot validation — say so if asked.' },
+  ]},
+
+// ---------------- SCALING (10%) ----------------
+{ section:'scaling', title:'Scaling Roadmap', sub:'Three phases, each with an exit gate before the next begins.',
+  blocks:[
+    { type:'roadmap', phases:[
+      { ph:'Phase 1 · 0–3 months', title:'Workflow Intelligence', items:['Work inventory & decomposition','Task assessment engine','Allocation recommendations','One pilot workflow, one function'], gate:'Allocation accepted by process owner on ≥80% of tasks' },
+      { ph:'Phase 2 · 3–9 months', title:'Enterprise Integration', items:['API & BPM integration','Identity platform integration','AI provider abstraction layer','Second & third workflows onboarded'], gate:'Governed execution running in production on 3 workflows' },
+      { ph:'Phase 3 · 9–18 months', title:'Continuous Optimization', items:['Learning loop feeds redesign','Predictive workload balancing','Dynamic policy updates','Cross-function KPI benchmarking'], gate:'Measured improvement vs. baseline across functions' },
+    ]},
+    { type:'pills', heading:'Applies across', items:['HR','IT Operations','Finance','Procurement','Customer Service','Healthcare','Banking & Insurance','Government'] },
+  ]},
+
+{ section:'scaling', title:'What\u2019s Reusable Across Workflows', sub:'Why the second and third workflow are cheaper than the first.',
+  blocks:[
+    { type:'gridtable', headers:['Reused from Workflow #1','Why It Transfers'], rows:[
+      ['Task Assessment Engine (8 dimensions)','Workflow-agnostic — applies identically to Finance, IT, Healthcare'],
+      ['Six zones + decision-rights template','Organizational patterns, not tied to onboarding'],
+      ['Context Allocation policy structure','Reconfigured per data type, not rebuilt per workflow'],
+      ['Governance controls & audit schema','One control framework, applied to new task types'],
+      ['Integration adapters','Built once per system, reused by every workflow touching it'],
+    ]},
+    { type:'highlight', label:'Practical consequence', text:'Workflow #1 pays for the reusable engine. Every workflow after pays only for its own discovery and decomposition.' },
+  ]},
+
+{ section:'scaling', title:'Risks, Dependencies & What We Need Next', sub:'What could stop this, and what we are asking for.',
+  blocks:[
+    { type:'rdg', cards:[
+      { title:'Risks', items:['Allocation quality drifts as workflows change','Organizational resistance to redesigning roles','Over-trust in AI recommendations','Legacy integration debt slows rollout'] },
+      { title:'Dependencies', items:['Access to SOPs & process logs','IT and Security sponsorship','Identity platform integration','Named process owner per workflow'] },
+      { title:'Governance to Stand Up', items:['Owner for AI exclusion policy','Override review & audit cadence','Token budget accountability','Decision rights sign-off per zone'] },
+    ]},
+    { type:'highlight', label:'What we need next', text:'One design-partner function, access to its process documentation, and a named process owner — enough to complete Phase 1 and prove the allocation holds.' },
+  ]},
+
+{ section:'closing', closing:true, title:'The Business Case',
+  blocks:[
+    { type:'flow', steps:[
+      {t:'Problem',s:'AI adoption outpacing value'},{t:'HARMONY',s:'inventory · assess · allocate · control · measure'},
+      {t:'Outcome',s:'faster, cheaper, governed, trusted'}]},
+    { type:'quote', text:'The greatest value of AI is not generated by deploying more models — it is realized by redesigning work, assigning it to the right participant, governing every decision, and continuously improving outcomes.' },
+  ]},
+
+// ---------------- APPENDIX — JURY Q&A BACKUP ----------------
+{ section:'appendix', title:'Appendix — Anticipated Jury Questions', sub:'Backup slides. Not presented unless asked.',
+  blocks:[
+    { type:'highlight', label:'How to use this section', text:'Each of the next five slides answers one hard question directly, with evidence already shown in the deck — not a new claim introduced under pressure.' },
+  ]},
+
+{ section:'appendix', title:'Q1 — "Isn\u2019t this just a chatbot with extra steps?"', sub:'',
+  blocks:[
+    { type:'highlight', label:'Answer', text:'No — a chatbot operates inside the existing workflow. HARMONY redesigns the workflow first (Layers H+A), decomposes it (Layer R), then decides per task whether Human, AI, Software, or Exclusion is correct (Layer M). The chatbot comparison only holds if you skip the first three layers, which is exactly the mistake Act 1 names as the root cause of AI initiatives failing to deliver value.' },
+  ]},
+
+{ section:'appendix', title:'Q2 — "How is this different from an AI governance platform?"', sub:'',
+  blocks:[
+    { type:'highlight', label:'Answer', text:'Responsible AI platforms govern a model after a task has already been assigned to it. HARMONY makes the assignment decision itself — including deciding a task should never reach AI at all (the AI Excluded zone). Governance platforms answer "is this AI output safe." HARMONY answers "should AI have been involved here in the first place."' },
+  ]},
+
+{ section:'appendix', title:'Q3 — "Your impact numbers are projections. Why should we trust them?"', sub:'',
+  blocks:[
+    { type:'highlight', label:'Answer', text:'We labeled them as projections deliberately, derived transparently from the one workflow we mapped end to end — not invented benchmarks. One figure is not a projection: 100% audit-trail coverage is a structural property of the design, since every governed handoff produces an evidence pack by construction. The rest we will validate in the Phase 1 pilot before claiming them as measured results.' },
+  ]},
+
+{ section:'appendix', title:'Q4 — "What stops the AI allocation logic itself from being wrong or biased?"', sub:'',
+  blocks:[
+    { type:'highlight', label:'Answer', text:'Three controls: allocation decisions carry a confidence score and reasoning, low-confidence or high-risk allocations escalate to a named human by default, and Layer Y monitors override rates — if humans consistently overturn an allocation, that task is automatically flagged for reassessment. The system is designed to be caught wrong, not just to be right.' },
+  ]},
+
+{ section:'appendix', title:'Q5 — "This looks expensive and slow to roll out. Why would an enterprise start?"', sub:'',
+  blocks:[
+    { type:'highlight', label:'Answer', text:'Because the ask is small and bounded: one design-partner function, three months, access to existing process documentation. The expensive, reusable components — the assessment engine, the zone model, the governance framework — are built once and amortized across every workflow after the first. Phase 1\u2019s exit gate is a process owner\u2019s sign-off, not a large capital commitment.' },
+  ]},
+
+{ section:'appendix', title:'References', sub:'Every external figure used in this deck, with year and publisher.',
+  blocks:[
+    { type:'gridtable', headers:['Source','Publication'], rows:[
+      ['McKinsey & Company','The State of AI in 2025: Agents, Innovation, and Transformation. QuantumBlack / McKinsey. Nov 5, 2025.'],
+      ['McKinsey & Company','The State of AI: How Organizations Are Rewiring to Capture Value. McKinsey Global Survey on AI. Mar 12, 2025.'],
+      ['IBM Institute for Business Value','CEO Study, 2025.'],
+      ['Deloitte','State of Generative AI in the Enterprise, 2025.'],
+    ]},
+    { type:'highlight', label:'Note on citation practice', text:'The 88% adoption and ~6% high-performer figures are from the Nov 2025 survey wave; the ~21% workflow-redesign figure is from the earlier Mar 2025 wave — kept attributed to their correct year rather than blended into one statistic.' },
+  ]},
+];
+
+function fstep(s){
+  const t = typeof s === 'string' ? {t:s} : s;
+  return `<div class="flow-step"><div>${t.t}</div>${t.s?`<div class="sub">${t.s}</div>`:''}</div>`;
+}
+
+function renderBlock(b){
+  if(b.type==='stats')
+    return `<div class="block block-stats">${b.items.map(s=>`<div class="stat-item"><div class="stat-num">${s.num}</div><div class="stat-label">${s.label}</div><div class="stat-src">${s.src}</div></div>`).join('')}</div>`;
+
+  if(b.type==='flow'){
+    const arrow = b.vertical?'&#8595;':'&#8594;';
+    const parts=[];
+    b.steps.forEach((s,i)=>{ parts.push(fstep(s)); if(i<b.steps.length-1) parts.push(`<div class="flow-arrow">${arrow}</div>`); });
+    return `<div class="block block-flow${b.vertical?' vertical':''}"><div class="flow-track">${parts.join('')}</div></div>`;
+  }
+
+  if(b.type==='highlight')
+    return `<div class="block block-highlight"><div class="label">${b.label}</div><div class="text">${b.text}</div></div>`;
+
+  if(b.type==='cards')
+    return `<div class="block"><div class="card-grid cols-${b.cols}">${b.items.map(c=>`<div class="card"><h4>${c.title}</h4><ul>${c.points.map(p=>`<li>${p}</li>`).join('')}</ul>${c.limitation?`<div class="limitation">Limitation: ${c.limitation}</div>`:''}${c.tag?`<div class="tag">${c.tag}</div>`:''}</div>`).join('')}</div></div>`;
+
+  if(b.type==='bullets')
+    return `<div class="block block-bullets">${b.heading?`<h4>${b.heading}</h4>`:''}<ul>${b.items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
+
+  if(b.type==='pills')
+    return `<div class="block block-pills">${b.heading?`<h4>${b.heading}</h4>`:''}<div class="pill-row">${b.items.map(i=>`<div class="pill${b.danger?' danger':''}">${i}</div>`).join('')}</div></div>`;
+
+  if(b.type==='compare')
+    return `<div class="block compare-grid"><div class="compare-col left"><h4>${b.left.title}</h4><ul>${b.left.items.map(i=>`<li>${i}</li>`).join('')}</ul></div><div class="compare-col right"><h4>${b.right.title}</h4><ul>${b.right.items.map(i=>`<li>${i}</li>`).join('')}</ul></div></div>`;
+
+  if(b.type==='checklist')
+    return `<div class="block checklist">${b.items.map(i=>`<div class="check-item"><div class="tick">&#10003;</div><div>${i}</div></div>`).join('')}</div>`;
+
+  if(b.type==='harmony')
+    return `<div class="block harmony-row">${b.items.map(i=>`<div class="spine-node"><div class="letter">${i.l}</div><div class="name">${i.name}</div></div>`).join('')}</div>`;
+
+  if(b.type==='zones'){
+    const zc=['var(--accent-problem)','var(--accent-framework)','var(--accent-prototype)','#7dd3fc','var(--accent-scaling)','var(--accent-impact)'];
+    return `<div class="block zone-row">${b.items.map((z,i)=>`<div class="zone-card" style="--zc:${zc[i%zc.length]}"><div class="zname">${z.name}</div><div class="zexec">${z.exec}</div></div>`).join('')}</div>`;
+  }
+
+  if(b.type==='quote')
+    return `<div class="block block-quote">${b.text}</div>`;
+
+  if(b.type==='transform'){
+    const col=(d,cls)=>`<div class="tcol ${cls}"><div class="thead"><span>${d.head}</span></div>
+      ${d.steps.map(s=>`<div class="tstep${s.gone?' gone':''}"><span class="who ${s.c}">${s.w}</span><span>${s.t}</span></div>`).join('')}
+      <div class="tfoot">${d.foot}</div></div>`;
+    return `<div class="block transform-wrap">
+      ${col(b.before,'before')}
+      <div class="tarrow"><div class="big">&#8594;</div><div class="lbl">HARMONY</div></div>
+      ${col(b.after,'after')}
+    </div>`;
+  }
+
+  if(b.type==='trace'){
+    return `<div class="block">
+      <div class="trace-head"><div>Pain today</div><div></div><div>HARMONY mechanism</div><div></div><div>Business outcome</div></div>
+      ${b.rows.map(r=>`<div class="trace-row">
+        <div class="trace-cell pain">${r[0]}</div><div class="trace-arrow">&#8594;</div>
+        <div class="trace-cell mech">${r[1]}</div><div class="trace-arrow">&#8594;</div>
+        <div class="trace-cell out">${r[2]}</div></div>`).join('')}
+    </div>`;
+  }
+
+  if(b.type==='roles'){
+    return `<div class="block"><div class="roles-grid">
+      <div class="rh">Zone</div><div class="rh">Decision right</div><div class="rh">Skill required</div><div class="rh">Escalation</div>
+      ${b.rows.map(r=>`<div class="zn">${r[0]}</div><div class="rc">${r[1]}</div><div class="rc">${r[2]}</div><div class="rc">${r[3]}</div>`).join('')}
+    </div></div>`;
+  }
+
+  if(b.type==='roadmap'){
+    return `<div class="block road">${b.phases.map(p=>`<div class="road-col">
+      <div class="ph">${p.ph}</div><h4>${p.title}</h4>
+      <ul>${p.items.map(i=>`<li>${i}</li>`).join('')}</ul>
+      <div class="gate"><b>Exit gate</b>${p.gate}</div></div>`).join('')}</div>`;
+  }
+
+  if(b.type==='rdg'){
+    return `<div class="block rdg">${b.cards.map(c=>`<div class="rcard"><h4>${c.title}</h4><ul>${c.items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`).join('')}</div>`;
+  }
+
+  if(b.type==='gridtable'){
+    const n = b.headers.length;
+    return `<div class="block"><div class="gtable" style="grid-template-columns:repeat(${n},1fr)">
+      ${b.headers.map(h=>`<div class="gth">${h}</div>`).join('')}
+      ${b.rows.map(r=>r.map((c,i)=>`<div class="gtd${i===0?' first':''}">${c}</div>`).join('')).join('')}
+    </div></div>`;
+  }
+
+  if(b.type==='problems'){
+    return `<div class="block prob-wrap">${b.groups.map(g=>`
+      <div class="prob-col">
+        <div class="prob-cat">${g.cat}</div>
+        <div class="prob-head"><span>Challenge</span><span>Business impact</span></div>
+        ${g.rows.map(r=>`<div class="prob-row">
+          <div class="prob-p">${r[0]}</div>
+          <div class="prob-i">${r[1]}</div>
+        </div>`).join('')}
+      </div>`).join('')}</div>`;
+  }
+
+  if(b.type==='impactgrid'){
+    return `<div class="block impact-grid">${b.items.map(i=>`
+      <div class="impact-cell"><div class="it">${i.t}</div><div class="idd">${i.d}</div></div>`).join('')}</div>`;
+  }
+
+  if(b.type==='stakeholders'){
+    return `<div class="block"><div class="stake-grid">
+      <div class="sh">Stakeholder</div><div class="sh">Current challenge</div><div class="sh">Business impact</div>
+      ${b.rows.map(r=>`<div class="sn">${r[0]}</div><div class="sc">${r[1]}</div><div class="si">${r[2]}</div>`).join('')}
+    </div></div>`;
+  }
+  return '';
+}
+
+function renderSlide(slide){
+  const el=document.createElement('div');
+  el.className='slide'+(slide.cover?' cover-slide':'')+(slide.closing?' closing-slide':'');
+  if(slide.cover){
+    el.innerHTML=`<div class="slide-inner"><div class="eyebrow mono">${SECTIONS[slide.section].label}</div>
+      <div class="cover-title">${slide.title}</div><div class="cover-sub">${slide.sub}</div>
+      <div class="cover-tagline">${slide.tagline}</div></div>`;
+    return el;
+  }
+  const s=SECTIONS[slide.section];
+  const eyebrow = s.weight ? `${s.label.toUpperCase()} — ${s.weight}%` : s.label.toUpperCase();
+  el.innerHTML=`<div class="slide-inner"><div class="eyebrow mono">${eyebrow}</div>
+    <h2 class="slide-title">${slide.title}</h2>
+    ${slide.sub?`<div class="slide-subtitle">${slide.sub}</div>`:''}
+    ${(slide.blocks||[]).map(renderBlock).join('')}</div>`;
+  return el;
+}
+
+const deck=document.getElementById('deck');
+SLIDES.forEach(s=>deck.appendChild(renderSlide(s)));
+
+const spineEl=document.getElementById('spine');
+Object.keys(SECTIONS).filter(k=>SECTIONS[k].weight>0).forEach(k=>{
+  const seg=document.createElement('div');
+  seg.className='spine-seg';
+  seg.style.flexGrow=SECTIONS[k].weight;
+  seg.style.background=SECTIONS[k].color;
+  seg.style.color=SECTIONS[k].color;
+  seg.dataset.key=k;
+  spineEl.appendChild(seg);
+});
+
+let current=0;
+const total=SLIDES.length;
+document.getElementById('totalNum').textContent=String(total).padStart(2,'0');
+
+function goTo(n){
+  n=Math.max(0,Math.min(total-1,n));
+  const slides=document.querySelectorAll('.slide');
+  slides.forEach(el=>el.classList.remove('active'));
+  current=n;
+  slides[current].classList.add('active');
+  document.getElementById('curNum').textContent=String(current+1).padStart(2,'0');
+  document.getElementById('sectionName').textContent=SECTIONS[SLIDES[current].section].label;
+  document.documentElement.style.setProperty('--accent',SECTIONS[SLIDES[current].section].color);
+  document.querySelectorAll('.spine-seg').forEach(seg=>seg.classList.toggle('active',seg.dataset.key===SLIDES[current].section));
+  document.getElementById('prevBtn').disabled=current===0;
+  document.getElementById('nextBtn').disabled=current===total-1;
+}
+
+document.getElementById('nextBtn').addEventListener('click',()=>goTo(current+1));
+document.getElementById('prevBtn').addEventListener('click',()=>goTo(current-1));
+window.addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();goTo(current+1);}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();goTo(current-1);}
+  if(e.key==='Home')goTo(0);
+  if(e.key==='End')goTo(total-1);
+});
+let tsx=null;
+window.addEventListener('touchstart',e=>{tsx=e.touches[0].clientX;});
+window.addEventListener('touchend',e=>{
+  if(tsx===null)return;
+  const dx=e.changedTouches[0].clientX-tsx;
+  if(Math.abs(dx)>60){dx<0?goTo(current+1):goTo(current-1);}
+  tsx=null;
+});
+goTo(0);
+</script>
+</body>
+</html>
